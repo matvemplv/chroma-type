@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f1115">
+  <title>CHROMA / TYPE — генератор палитр и шрифтовых пар</title>
+  <meta name="description" content="Интерактивный генератор цветовых палитр и типографических пар для дизайнеров.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Montserrat:wght@500;700;800&family=Oswald:wght@400;500;600;700&family=Playfair+Display:wght@400;600;700;800&family=Roboto:wght@400;500;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+
+    <!-- Toolbar -->
+    <header class="toolbar">
+      <a class="logo" href="./" aria-label="CHROMA / TYPE">CHROMA<span class="logo__slash">/</span>TYPE</a>
+
+      <div class="toolbar__controls">
+        <button type="button" id="generateBtn" class="btn btn--primary">
+          Сгенерировать палитру
+          <kbd class="kbd">Space</kbd>
+        </button>
+
+        <label class="field">
+          <span class="field__label">Гармония</span>
+          <select id="harmonySelect" class="field__select">
+            <option value="random">Случайная</option>
+            <option value="mono">Монохром</option>
+            <option value="contrast">Контрастная</option>
+            <option value="analogous">Аналоговая</option>
+          </select>
+        </label>
+
+        <button type="button" id="exportBtn" class="btn btn--ghost">Экспорт CSS</button>
+      </div>
+    </header>
+
+    <!-- Палитра: 5 колонок -->
+    <main>
+      <section class="palette" id="palette" aria-label="Цветовая палитра"></section>
+    </main>
+
+    <!-- Live UI Preview -->
+    <section class="preview-section" aria-label="Живой предпросмотр">
+      <aside class="panel controls">
+        <h2 class="panel__title">Шрифтовая пара</h2>
+        <div class="font-tiles" id="fontTiles" role="group" aria-label="Выбор шрифтовой пары"></div>
+
+        <h2 class="panel__title panel__title--spaced">Роли цветов</h2>
+        <ul class="roles" id="roles">
+          <li><span class="roles__dot" data-role-dot="bg"></span><span class="roles__name">Фон</span><code class="roles__hex" data-role-hex="bg"></code></li>
+          <li><span class="roles__dot" data-role-dot="surface"></span><span class="roles__name">Карточка</span><code class="roles__hex" data-role-hex="surface"></code></li>
+          <li><span class="roles__dot" data-role-dot="accent"></span><span class="roles__name">Акцент</span><code class="roles__hex" data-role-hex="accent"></code></li>
+        </ul>
+      </aside>
+
+      <div class="preview" id="preview" aria-label="Макет интерфейса">
+        <div class="mock-nav">
+          <span class="mock-logo">Studio<sup>®</sup></span>
+          <span class="mock-links"><span>Работы</span><span>Блог</span><span>Контакты</span></span>
+        </div>
+
+        <div class="preview__body">
+          <article class="mock-card">
+            <span class="mock-badge">Новый релиз</span>
+            <h3 class="mock-title">Цвет и шрифт работают вместе</h3>
+            <p class="mock-text">Так выглядит ваша палитра в реальном интерфейсе: фон, карточка, заголовок и акцентная кнопка обновляются мгновенно.</p>
+
+            <div class="mock-actions">
+              <span class="mock-btn mock-btn--primary">Начать проект</span>
+              <span class="mock-btn mock-btn--ghost">Подробнее</span>
+            </div>
+
+            <dl class="mock-stats">
+              <div class="mock-stat">
+                <dt>Контраст текста</dt>
+                <dd id="statSurface">—</dd>
+              </div>
+              <div class="mock-stat">
+                <dt>Контраст кнопки</dt>
+                <dd id="statAccent">—</dd>
+              </div>
+              <div class="mock-stat">
+                <dt>Цветов в палитре</dt>
+                <dd>5</dd>
+              </div>
+            </dl>
+          </article>
+
+          <div class="mock-art" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Модальное окно экспорта -->
+  <dialog class="modal" id="exportDialog" aria-labelledby="exportTitle">
+    <div class="modal__inner">
+      <div class="modal__header">
+        <h2 class="modal__title" id="exportTitle">Экспорт CSS</h2>
+        <button type="button" class="icon-btn" id="closeDialogBtn" aria-label="Закрыть окно">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <p class="modal__hint">CSS-переменные для текущей палитры и шрифтовой пары. Вставьте их в свой стиль.</p>
+      <pre class="code"><code id="cssOutput"></code></pre>
+      <div class="modal__footer">
+        <button type="button" class="btn btn--ghost" id="dialogCloseBtn">Закрыть</button>
+        <button type="button" class="btn btn--primary" id="copyCssBtn">Копировать CSS</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Всплывающее уведомление -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span class="toast__msg" id="toastMsg"></span>
+    <span class="toast__detail" id="toastDetail"></span>
+  </div>
+
+  <!-- Шаблон колонки цвета -->
+  <template id="swatchTemplate">
+    <article class="swatch">
+      <div class="swatch__info">
+        <span class="swatch__hex"></span>
+        <span class="swatch__name"></span>
+        <span class="swatch__contrast"></span>
+      </div>
+      <div class="swatch__actions">
+        <button type="button" class="swatch__btn" data-action="copy">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+          <span class="swatch__label">Копировать HEX</span>
+        </button>
+        <button type="button" class="swatch__btn" data-action="lock" aria-pressed="false">
+          <svg class="icon-unlocked" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>
+          <svg class="icon-locked" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <span class="swatch__label">Замок</span>
+        </button>
+      </div>
+    </article>
+  </template>
+
+  <script src="script.js"></script>
+</body>
+</html>
+
